@@ -2492,7 +2492,6 @@ function filterByDate(results, dateRange) {
 // src/search/file-trace.ts
 function traceFileSqlite(db, projectID, queryPath, options) {
   const normalizedQuery = queryPath.replace(/\\/g, "/");
-  const isExactPath = normalizedQuery.includes("/");
   const likePattern = `%${normalizedQuery}%`;
   const projectFilter = projectID !== null ? "AND s.project_id = ?" : "";
   const sql = `
@@ -2542,7 +2541,7 @@ function traceFileSqlite(db, projectID, queryPath, options) {
   for (const row of rows) {
     let matchedPath = null;
     if (row.source_priority === 0 && row.matched_file_path_tool) {
-      if (isMatch(row.matched_file_path_tool, normalizedQuery, isExactPath)) {
+      if (isMatch(row.matched_file_path_tool, normalizedQuery)) {
         matchedPath = row.matched_file_path_tool;
       }
     } else if (row.source_priority === 1 && row.matched_files_patch) {
@@ -2550,7 +2549,7 @@ function traceFileSqlite(db, projectID, queryPath, options) {
         const parsed = JSON.parse(row.matched_files_patch);
         if (Array.isArray(parsed.files)) {
           for (const f of parsed.files) {
-            if (isMatch(f, normalizedQuery, isExactPath)) {
+            if (isMatch(f, normalizedQuery)) {
               matchedPath = f;
               break;
             }
@@ -2616,10 +2615,7 @@ function traceFileSqlite(db, projectID, queryPath, options) {
   const limit = options?.limit ?? 50;
   return results.slice(0, limit);
 }
-function isMatch(path3, query, isExact) {
-  if (isExact) {
-    return path3 === query;
-  }
+function isMatch(path3, query) {
   return path3 === query || path3.endsWith(`/${query}`);
 }
 async function traceFile(projectID, filePath, options) {
@@ -2741,11 +2737,11 @@ var historySearch = tool({
     return formatResults(matches);
   }
 });
-historySearch.id = "opencode-history-search";
-historySearch.server = async (_input, _options) => ({
+var plugin = async (_input, _options) => ({
   tool: { "history-search": historySearch }
 });
-var src_default = historySearch;
+plugin.id = "opencode-history-search";
+var src_default = plugin;
 export {
   src_default as default
 };
